@@ -1327,3 +1327,6 @@ html.ov-lock { overflow: hidden; }
   .ec-launcher, .ec-panel, .ec-teaser, .ec-ico { transition: none; }
   .ec-launcher::before, .ec-launcher.has-unread, .ec-msg { animation: none; }
 }
+
+/* a card with two statuses (Pedios: social media ongoing, website in development) */
+.project-statuses { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; }
