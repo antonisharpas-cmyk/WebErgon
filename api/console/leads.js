@@ -81,7 +81,7 @@
     const sectorPick = C.multiSelect({ items: Object.entries(d.sectors).map(([k, v]) => ({ value: k, label: v })), selected: S.sectors, allLabel: 'All sectors', noun: 'sectors', label: 'Sector', onChange: (v) => { S.sectors = v; draw(); } });
     const prioPick = C.multiSelect({ items: [{ value: 'high', label: 'High priority' }, { value: 'medium', label: 'Medium priority' }, { value: 'low', label: 'Low priority' }, { value: 'none', label: 'No priority set' }], selected: S.prios, allLabel: 'Any priority', noun: 'priorities', label: 'Priority', onChange: (v) => { S.prios = v; draw(); } });
     const contactPick = C.multiSelect({ items: [{ value: 'no', label: 'Not contacted yet' }, { value: 'yes', label: 'Contacted' }], selected: S.contact, allLabel: 'Contacted or not', noun: 'choices', label: 'Contacted', onChange: (v) => { S.contact = v; draw(); } });
-    const search = h('input', { type: 'search', class: 'x-search', placeholder: 'Search by name, website, area…', 'aria-label': 'Search leads', value: S.search });
+    const search = h('input', { type: 'search', class: 'x-search', placeholder: 'Search by name, website, area, note…', 'aria-label': 'Search leads', value: S.search });
     function draw() {
       const q = S.search.trim().toLowerCase();
       const list = d.leads
@@ -89,11 +89,12 @@
         .filter((l) => !S.sectors.length || S.sectors.includes(l.sector))
         .filter((l) => !S.prios.length || S.prios.includes(l.priority || 'none'))
         .filter((l) => !S.contact.length || S.contact.includes(l.contactedAt ? 'yes' : 'no'))
-        .filter((l) => !q || [l.name, l.website, l.area, l.contact, l.email].some((v) => String(v || '').toLowerCase().includes(q)))
+        .filter((l) => !q || [l.name, l.website, l.area, l.contact, l.email, l.notes].some((v) => String(v || '').toLowerCase().includes(q)))
         .sort((a, b) => urgent(a) - urgent(b) || (PRANK[a.priority] ?? 3) - (PRANK[b.priority] ?? 3) || SORT[a.stage] - SORT[b.stage] || (b.audit && b.audit.score !== null ? b.audit.score : 4.5) - (a.audit && a.audit.score !== null ? a.audit.score : 4.5));
       grid.replaceChildren(...list.map((l) => h('a', { class: 'x-client x-lead', href: '#leads/l/' + l.id },
         h('div', { class: 'x-lead-top' }, h('b', { text: l.name }), scoreChip(l.audit)),
         h('small', { class: 'muted', text: [l.sectorLabel, l.area].filter(Boolean).join(' · ') }),
+        l.notes ? h('p', { class: 'x-lead-note', title: l.notes }, h('span', { text: l.notes })) : null,
         h('div', { class: 'x-client-row' }, contactChip(l), prioChip(l), ['preview', 'meeting', 'won', 'lost'].includes(l.stage) ? stageChip(l) : null,
           l.flags.seenNew ? h('span', { class: 'x-chip st-paid', text: 'Seen ' + ago(l.preview.lastSeenAt) + ': call' }) : null,
           l.flags.followUpDue ? h('span', { class: 'x-chip st-pending', text: 'Follow up' }) : null,
@@ -201,7 +202,6 @@
       l.address ? [h('dt', { text: 'Address' }), h('dd', null, l.mapsUrl ? h('a', { href: l.mapsUrl, target: '_blank', rel: 'noopener noreferrer', text: l.address }) : l.address)] : null,
       blocked ? null : [h('dt', { text: 'Contact' }), h('dd', { text: l.contact || '—' })],
       blocked ? null : [h('dt', { text: 'Email' }), h('dd', null, l.email ? h('a', { href: 'mailto:' + l.email, text: l.email }) : h('span', { class: 'x-warn', text: 'add it to write to them' }))],
-      l.notes ? [h('dt', { text: 'Notes' }), h('dd', { class: 'message-text', text: l.notes })] : null,
       h('dt', { text: 'Added' }), h('dd', { text: day(l.createdAt) + (l.by ? ' by ' + l.by : '') }));
 
     /* the website check */
@@ -361,7 +361,18 @@
           } catch (e) { toast(e.message); }
         } }));
     }
+    // the note: shown on the lead's tile in the list
+    const note = h('textarea', { maxlength: '3000', rows: '3', placeholder: 'e.g. Spoke to the secretary, call back Tuesday after 4. Owner prefers Greek.', 'aria-label': 'Note' });
+    note.value = l.notes || '';
+    const saved = h('small', { class: 'muted' });
+    const saveNote = async () => {
+      if (note.value === (l.notes || '')) return;
+      try { await api('/leads/l/' + l.id, { method: 'PUT', body: { notes: note.value } }); l.notes = note.value; saved.textContent = 'Saved'; setTimeout(() => { saved.textContent = ''; }, 2500); } catch (e) { toast(e.message); }
+    };
+    note.addEventListener('blur', saveNote);
+    const noteBox = h('div', { class: 'x-note-edit' }, note, h('div', { class: 'x-row-actions' }, h('button', { type: 'button', class: 'btn btn-light x-mini', text: 'Save note', onclick: saveNote }), saved));
     return h('div', { class: 'x-labels' },
+      h('div', { class: 'x-label-line' }, h('span', { class: 'muted', text: 'Note' }), noteBox),
       h('div', { class: 'x-label-line' }, h('span', { class: 'muted', text: 'Priority' }), prio),
       h('div', { class: 'x-label-line' }, h('span', { class: 'muted', text: 'Contacted' }), contact),
       l.contactedAt ? null : h('p', { class: 'muted x-note', text: 'Sending the email below and pressing Mark as sent marks it too.' }));

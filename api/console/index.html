@@ -6,6 +6,8 @@
   <meta name="robots" content="noindex, nofollow" />
   <title>ErgonSite console</title>
   <link rel="icon" href="mark.png" />
+  <meta name="theme-color" content="#f5f5f7" />
+  <script src="theme.js"></script>
   <link rel="stylesheet" href="console.css" />
 </head>
 <body>
@@ -64,6 +66,7 @@
         <span class="avatar" id="meAvatar"></span>
         <div><b id="meName"></b><span id="meEmail" class="muted"></span></div>
         <button type="button" class="link" id="logout">Sign out</button>
+        <div class="theme-pick" id="themePick" role="group" aria-label="Appearance"></div>
       </div>
       <p class="side-warn" id="mailWarn" hidden>Email is not set up yet: replies to enquiries are not being sent. Add the SMTP settings on Render.</p>
     </aside>

@@ -59,6 +59,10 @@ The console's **Expenses** section keeps what ErgonSite pays for, month by month
 
 The data lives in the same data file as the chats (`expenses` key), on the Render disk.
 
+## Appearance
+
+Under your name in the menu: **Light**, **Dark** or **Auto** (follows the computer or phone). The choice is kept in that browser (`console/theme.js`).
+
 ## Dashboard (owners only)
 
 The first screen for owners. It lists what is **unpaid** (late ones highlighted), **domains expiring** (marked *Client pays* or *We pay*) and **maintenance renewals** coming up (highlighted 30 days before), **our own renewals** from Expenses, and **things to check** (a domain with no expiry date, a client with no email, a charge with no due date), with the month's and the year's money at the top. The orange number on the menu counts late payments and renewals due soon. Next to each item, **Write email** / **Remind client** opens your own mail program with a suggested text to change and send yourself: the console never emails a client. The only automatic email is to us, for domains ErgonSite pays.
@@ -80,6 +84,7 @@ Businesses we could build a better website for, from finding them to winning the
 - **Preview**: a homepage concept for one business, made with Claude and uploaded as one .html file. It gets a private link (`ergonsite.com/preview/…`), hidden from search engines, with a small "Design concept by ErgonSite" label, and goes offline by itself after 30 days (**Keep 30 more days** extends it). When the business opens it, the lead and the dashboard say **Seen**: the moment to call. Only the time of opening is recorded, and our own looks from the console's **Open** are not counted. The files live in `DATA_DIR/previews`.
 - **Email**: **Write email** opens your own mail program with a personal message (English or Greek) naming one or two real problems from the check, the preview link and an example of our work in their sector. Send it yourself, then press **Mark as sent**. One follow-up after 6 days, no more. Nothing is ever emailed from the console.
 - **Result**: **Meeting booked**, **Won** (becomes a client in Clients), **Not interested**, **No reply** or **Do not contact**. When a lead closes, its contact details and preview are deleted; with no answer 30 days after the follow-up it closes by itself. *Do not contact* keeps only the business name, so it never comes up again.
+- **Note**: a free note on each lead (who you spoke to, when to call back…), shown on its card in the list and searchable.
 - **Labels you set**: **priority** (High, Medium, Low) and **contacted or not**. *Mark as contacted* records a phone call, a visit, a message or an email sent outside the console, with the day; *Mark as sent* under the email sets it too. Every lead card shows both, and the list filters and sorts by them (high priority first).
 - **Settings**: how many new businesses to contact per month (15; over it you get a warning) and the default email language.
 

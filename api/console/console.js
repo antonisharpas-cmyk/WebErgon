@@ -118,6 +118,19 @@
     state.listTimer = setInterval(refresh, 5000);
   }
 
+  /* ---------------- Light / Dark / Auto (theme.js keeps the choice) ---------------- */
+  function themePick() {
+    const box = $('#themePick');
+    if (!box || !window.ErgonTheme) return;
+    const draw = () => box.replaceChildren(...[['light', 'Light'], ['dark', 'Dark'], ['auto', 'Auto']].map(([k, t]) => h('button', {
+      type: 'button', class: window.ErgonTheme.get() === k ? 'is-on' : null, text: t,
+      title: k === 'auto' ? 'Follow the computer\u2019s setting' : t + ' mode', 'aria-pressed': window.ErgonTheme.get() === k ? 'true' : 'false',
+      onclick: () => { window.ErgonTheme.set(k); draw(); }
+    })));
+    draw();
+  }
+  themePick();
+
   /* ---------------- routing (#chats, #chat/ID, #inquiries, #inquiry/ID, #team, #expenses/YYYY-MM) ---------------- */
   function route() {
     document.querySelectorAll('dialog[open]').forEach((d) => d.close());   // a new page closes any open form
