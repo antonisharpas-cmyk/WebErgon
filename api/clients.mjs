@@ -528,6 +528,16 @@ ${publicUrl}/admin/#clients/c/${c.clientId}`,
     attention,
     ourDomainCosts,
     attentionCount: () => attention().count,
-    names: () => ensure().list.map((c) => c.name)
+    names: () => ensure().list.map((c) => c.name),
+    list: () => ensure().list.map((c) => ({ id: c.id, name: c.name, website: c.website || '', domain: c.domain || '' })),
+    // a lead that became a client (Leads, "Won"): the same client if the name is already there
+    addFromLead(b) {
+      const x = ensure();
+      const old = x.list.find((k) => k.name.toLowerCase() === String(b.name || '').toLowerCase());
+      if (old) return old.id;
+      const c = clientInput({ name: b.name, contact: b.contact || '', email: EMAIL_RE.test(b.email || '') ? b.email : '', phone: b.phone || '', website: b.website || '', domain: '', notes: b.notes || '' });
+      x.list.push(c); store.save();
+      return c.id;
+    }
   };
 }

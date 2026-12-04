@@ -69,6 +69,7 @@
         stat('Still to collect', fmt(t.open), 'unpaid, any date')),
       monthsCard(r),
       h('div', { class: 'x-two' }, clientsCard(r), categoryCard(r)),
+      leadsCard(r),
       detailsCard(r)
     ].filter(Boolean));
   }
@@ -153,6 +154,30 @@
         h('span', { class: 'x-bar' }, h('i', { style: 'width:' + (max ? Math.max(2, c.eur / max * 100) : 0) + '%' })),
         h('b', { text: fmt(c.eur) })))) : h('p', { class: 'muted', text: 'No costs in this period.' }),
       F.categories.length ? h('p', { class: 'muted x-note', text: 'With a category picked, money in is hidden, so profit is not compared against part of the costs.' }) : null);
+  }
+
+  // new business: found, contacted, saw the preview, meetings, won (the period only; client and category filters do not apply)
+  function leadsCard(r) {
+    const L = r.leads;
+    if (!L || (!L.rows.length && !L.total.added)) return null;
+    const pct = (a, b) => (b ? Math.round((a / b) * 100) + '%' : '');
+    const cols = ['added', 'contacted', 'seen', 'meetings', 'won'];
+    const head = h('tr', null, h('th', { text: 'Month' }), h('th', { class: 'num', text: 'Found' }), h('th', { class: 'num', text: 'Contacted' }), h('th', { class: 'num', text: 'Saw preview' }), h('th', { class: 'num', text: 'Meetings' }), h('th', { class: 'num', text: 'Won' }));
+    return h('section', { class: 'card x-card' },
+      h('div', { class: 'x-card-head' }, h('h3', { text: 'New business (Leads)' }), h('a', { href: '#leads', class: 'link', text: 'Leads' })),
+      h('section', { class: 'x-stats x-stats-5' },
+        stat('Contacted', String(L.total.contacted), L.total.added + ' found'),
+        stat('Saw the preview', String(L.total.seen), pct(L.total.seen, L.total.contacted) ? pct(L.total.seen, L.total.contacted) + ' of contacted' : ' '),
+        stat('Meetings', String(L.total.meetings), pct(L.total.meetings, L.total.contacted) ? pct(L.total.meetings, L.total.contacted) + ' of contacted' : ' '),
+        stat('Won', String(L.total.won), pct(L.total.won, L.total.contacted) ? pct(L.total.won, L.total.contacted) + ' of contacted' : ' '),
+        stat('Best sector', L.bySector[0] ? L.bySector.slice().sort((a, b) => b.won - a.won || b.meetings - a.meetings)[0].sector : '—', 'by wins, then meetings')),
+      h('div', { class: 'x-table-wrap' }, h('table', { class: 'x-table' }, h('thead', null, head),
+        h('tbody', null, L.rows.slice().reverse().map((m) => h('tr', null, h('td', { text: mName(m.month) }), cols.map((k) => h('td', { class: 'num', text: m[k] ? String(m[k]) : '' }))))),
+        h('tfoot', null, h('tr', null, h('td', null, h('b', { text: 'Total' })), cols.map((k) => h('td', { class: 'num' }, h('b', { text: String(L.total[k]) }))))))),
+      L.bySector.length ? h('div', { class: 'x-table-wrap' }, h('table', { class: 'x-table' },
+        h('thead', null, h('tr', null, h('th', { text: 'Sector' }), h('th', { class: 'num', text: 'Contacted' }), h('th', { class: 'num', text: 'Meetings' }), h('th', { class: 'num', text: 'Won' }))),
+        h('tbody', null, L.bySector.map((x) => h('tr', null, h('td', { text: x.sector }), h('td', { class: 'num', text: String(x.contacted) }), h('td', { class: 'num', text: String(x.meetings) }), h('td', { class: 'num', text: String(x.won) })))))) : null,
+      h('p', { class: 'muted x-note', text: 'For the period above; the client and category filters do not apply here.' }));
   }
 
   function detailsCard(r) {

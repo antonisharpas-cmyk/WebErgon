@@ -109,6 +109,7 @@
     $('#addUser').hidden = data.user.role !== 'owner';
     $('#navExpenses').hidden = data.user.role !== 'owner';
     $('#navClients').hidden = data.user.role !== 'owner';
+    $('#navLeads').hidden = data.user.role !== 'owner';
     $('#navReports').hidden = data.user.role !== 'owner';
     $('#navDashboard').hidden = data.user.role !== 'owner';
     route();
@@ -122,8 +123,8 @@
     document.querySelectorAll('dialog[open]').forEach((d) => d.close());   // a new page closes any open form
     const hash = location.hash.replace(/^#/, '') || (state.me && state.me.role === 'owner' ? 'dashboard' : 'chats');
     const [name, id] = hash.split('/');
-    let view = name === 'chat' ? 'chats' : name === 'inquiry' ? 'inquiries' : (['chats', 'inquiries', 'team', 'expenses', 'clients', 'reports', 'dashboard'].includes(name) ? name : 'chats');
-    if (['expenses', 'clients', 'reports', 'dashboard'].includes(view) && (!state.me || state.me.role !== 'owner')) view = 'chats';
+    let view = name === 'chat' ? 'chats' : name === 'inquiry' ? 'inquiries' : (['chats', 'inquiries', 'team', 'expenses', 'clients', 'leads', 'reports', 'dashboard'].includes(name) ? name : 'chats');
+    if (['expenses', 'clients', 'leads', 'reports', 'dashboard'].includes(view) && (!state.me || state.me.role !== 'owner')) view = 'chats';
     state.view = view;
     $$('.view').forEach((v) => (v.hidden = v.id !== 'view-' + view));
     $$('.side-nav a').forEach((a) => a.classList.toggle('is-on', a.dataset.view === view));
@@ -134,6 +135,7 @@
     if (view === 'team') loadTeam();
     if (view === 'expenses' && window.ExpensesView) window.ExpensesView.open(id);
     if (view === 'clients' && window.ClientsView) window.ClientsView.open(hash.split('/').slice(1).join('/'));
+    if (view === 'leads' && window.LeadsView) window.LeadsView.open(hash.split('/').slice(1).join('/'));
     if (view === 'reports' && window.ReportsView) window.ReportsView.open();
     if (view === 'dashboard' && window.DashboardView) window.DashboardView.open();
   }
@@ -155,6 +157,7 @@
     const bc = $('#badgeChats'); bc.hidden = !c.chatsUnread; bc.textContent = c.chatsUnread;
     const bi = $('#badgeInq'); bi.hidden = !c.inquiriesNew; bi.textContent = c.inquiriesNew;
     const bd = $('#badgeDash'); bd.hidden = !c.attention; bd.textContent = c.attention;
+    const bl = $('#badgeLeads'); bl.hidden = !c.leads; bl.textContent = c.leads;
     const total = c.chatsUnread + c.inquiriesNew;
     document.title = (total ? '(' + total + ') ' : '') + 'ErgonSite console';
     renderLists();

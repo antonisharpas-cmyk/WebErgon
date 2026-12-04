@@ -25,7 +25,7 @@ const csvCell = (v) => {
   return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
 };
 
-export function setupReports({ send, expenses, clients, inbox }) {
+export function setupReports({ send, expenses, clients, leads, inbox }) {
   function filters(url) {
     const now = new Date();
     const thisMonth = `${now.getFullYear()}-${pad(now.getMonth() + 1)}`;
@@ -144,6 +144,7 @@ export function setupReports({ send, expenses, clients, inbox }) {
         ...a.checks
       ],
       ours: expenses.comingUp(),
+      leads: leads ? leads.attention() : null,
       inbox: inbox ? inbox() : { chatsUnread: 0, inquiriesNew: 0 }
     };
   }
@@ -153,7 +154,7 @@ export function setupReports({ send, expenses, clients, inbox }) {
     if (req.method !== 'GET') return send(res, 405, { message: 'Not allowed' });
     if (p === '/dashboard') return send(res, 200, dashboard(url));
     const f = filters(url);
-    if (p === '/reports') return send(res, 200, build(f));
+    if (p === '/reports') return send(res, 200, { ...build(f), leads: leads ? leads.funnel(f.from, f.to) : null });
     if (p === '/reports/export.csv') {
       const who = f.clients.length === 1 ? '-' + f.clients[0].replace(/[^A-Za-z0-9]+/g, '-').toLowerCase() : f.clients.length ? `-${f.clients.length}-clients` : '';
       const name = `ergonsite-report-${f.from}-to-${f.to}${who}.csv`;

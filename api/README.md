@@ -72,6 +72,18 @@ Every client as a card, with a search box. A client's page has the contact detai
 - **Settings**: how many days before a renewal the dashboard highlights it, and the wording used in the suggested emails.
 - **Logins**: link, username and password for each client's admin page. Passwords are encrypted with `VAULT_KEY` (set once in Render's Environment as a long random text; never change it). Only owners can show or copy them; the console notes who opened one last.
 
+## Leads (owners only)
+
+Businesses we could build a better website for, from finding them to winning them.
+
+- **Find businesses**: pick a sector (law firms, insurance, property, construction, marble and interiors, fitness, or your own words) and an area. Google lists up to 20 businesses at a time (**More results** for the next 20) and each website gets a quick check with a score out of 10: no website or only a social media page, not loading, not made for phones, no HTTPS, not updated for years, slow, no tap-to-call button, a basic website builder, one language only. The higher the score, the more they need us. Businesses already in Leads or Clients, and those who asked not to be contacted, are greyed out. Needs `GOOGLE_PLACES_KEY` in Render's Environment: in Google Cloud, enable **Places API (New)**, create an API key restricted to that API, and paste it there. Without it, add businesses **by hand**; their website is checked the same way.
+- **Preview**: a homepage concept for one business, made with Claude and uploaded as one .html file. It gets a private link (`ergonsite.com/preview/…`), hidden from search engines, with a small "Design concept by ErgonSite" label, and goes offline by itself after 30 days (**Keep 30 more days** extends it). When the business opens it, the lead and the dashboard say **Seen**: the moment to call. Only the time of opening is recorded, and our own looks from the console's **Open** are not counted. The files live in `DATA_DIR/previews`.
+- **Email**: **Write email** opens your own mail program with a personal message (English or Greek) naming one or two real problems from the check, the preview link and an example of our work in their sector. Send it yourself, then press **Mark as sent**. One follow-up after 6 days, no more. Nothing is ever emailed from the console.
+- **Result**: **Meeting booked**, **Won** (becomes a client in Clients), **Not interested**, **No reply** or **Do not contact**. When a lead closes, its contact details and preview are deleted; with no answer 30 days after the follow-up it closes by itself. *Do not contact* keeps only the business name, so it never comes up again.
+- **Settings**: how many new businesses to contact per month (15; over it you get a warning) and the default email language.
+
+The dashboard's **Leads** card lists previews just opened, follow-ups due, meetings this week and previews about to go offline; Reports shows found, contacted, saw the preview, meetings and won per month and per sector.
+
 ## Reports (owners only)
 
 The console's **Reports** section puts money in (payments recorded in Clients) against costs (everything in Expenses, in euro) for any period: this month, last month, the last 3 months, this year, last year, or any from-to range. Filter by one client (or ErgonSite's own costs) and by cost category. It shows the totals, a month-by-month chart and table, profit per client, costs per category, every line behind the numbers, and a CSV download with the same filters for the accountant.

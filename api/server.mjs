@@ -38,6 +38,7 @@ import { makeMailer, layout, esc, textToHtml } from './mail.mjs';
 import { setupExpenses } from './expenses.mjs';
 import { setupClients } from './clients.mjs';
 import { setupReports } from './reports.mjs';
+import { setupLeads } from './leads.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const env = process.env;
@@ -73,8 +74,11 @@ const expenses = setupExpenses({ db, store, send, readJson, clean, id, now, mail
 /* clients, billing, renewal emails and client logins (owners only): see clients.mjs */
 const clients = setupClients({ db, store, send, readJson, clean, id, now, vaultSecret: env.VAULT_KEY, mailer, layout, esc, notifyEmail: NOTIFY_EMAIL, publicUrl: PUBLIC_URL });
 expenses.setExtraCosts((month) => clients.ourDomainCosts(month));      // domains we pay for clients are costs too
+/* businesses we could build for, from finding them to winning them (owners only): see leads.mjs */
+const PREVIEW_BASE = (env.PREVIEW_URL || (IS_DEV ? PUBLIC_URL : 'https://ergonsite.com')).replace(/\/$/, '');
+const leads = setupLeads({ db, store, send, readJson, clean, id, now, dataDir: DATA_DIR, siteUrl: PREVIEW_BASE, placesKey: env.GOOGLE_PLACES_KEY || '', allowLocal: IS_DEV && env.LEADS_ALLOW_LOCAL === '1', clients });
 /* the dashboard, and money in against costs for any period (owners only): see reports.mjs */
-const reports = setupReports({ send, expenses, clients, inbox: () => ({
+const reports = setupReports({ send, expenses, clients, leads, inbox: () => ({
   chatsUnread: db.conversations.filter((c) => c.messages.some((m) => m.from === 'visitor' && m.at > (c.staffReadAt || 0))).length,
   inquiriesNew: db.inquiries.filter((q) => q.status === 'new').length
 }) });
@@ -563,7 +567,8 @@ async function consoleApi(req, res, url) {
         chatsUnread: convs.reduce((n, c) => n + (c.unread ? 1 : 0), 0),
         inquiriesNew: inqs.filter((q) => q.status === 'new').length,
         renewalsDue: user.role === 'owner' ? expenses.dueCount() : 0,
-        attention: user.role === 'owner' ? clients.attentionCount() + expenses.dueCount() : 0
+        attention: user.role === 'owner' ? clients.attentionCount() + expenses.dueCount() + leads.attentionCount() : 0,
+        leads: user.role === 'owner' ? leads.attentionCount() : 0
       }
     });
   }
@@ -571,6 +576,7 @@ async function consoleApi(req, res, url) {
   if (p === '/expenses' || p.startsWith('/expenses/')) return await expenses.handle(req, res, p, user, url);
   if (p === '/clients' || p.startsWith('/clients/')) return await clients.handle(req, res, p, user, url);
   if (p === '/reports' || p.startsWith('/reports/') || p === '/dashboard') return await reports.handle(req, res, p, user, url);
+  if (p === '/leads' || p.startsWith('/leads/')) return await leads.handle(req, res, p, user, url);
 
   /* --- chats --- */
   let m = p.match(/^\/conversations\/([A-Za-z0-9_-]+)(\/reply|\/status)?$/);
@@ -848,6 +854,15 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (p.startsWith('/admin/api/')) return await consoleApi(req, res, url);
+
+    /* design concepts for leads: private links, see leads.mjs */
+    let pm = p.match(/^\/preview\/([A-Za-z0-9_-]+)\/?$/);
+    if (pm && (req.method === 'GET' || req.method === 'HEAD')) return leads.servePreview(req, res, pm[1]);
+    pm = p.match(/^\/preview\/([A-Za-z0-9_-]+)\/seen$/);
+    if (pm && req.method === 'POST') {
+      if (limited('seen:' + clientIp(req), 30, 600_000)) { res.writeHead(204); return res.end(); }
+      return leads.seen(req, res, pm[1]);
+    }
 
     if (p === '/admin' && !url.search) {
       res.writeHead(301, { Location: '/admin/' });

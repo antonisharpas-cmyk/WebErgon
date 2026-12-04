@@ -413,3 +413,51 @@ a.btn { text-decoration: none; display: inline-block; }
 .x-month-head .seg button.is-on { background: var(--ink); color: #fff; }
 .x-month-head .w-period { justify-content: flex-end; }
 @media (max-width: 900px) { .x-money .x-stats-5 > :last-child { grid-column: 1 / -1; } }
+
+/* ---------------- leads (leads.js) ---------------- */
+.x-score { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.x-score.shi { background: rgba(34, 160, 95, 0.14); color: #1a7f4b; }
+.x-score.smid { background: #fff1de; color: #9a5b00; }
+.x-score.slo { background: var(--soft); color: var(--muted); }
+.x-lead-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.x-lead-title { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; min-width: 0; }
+.x-chip.lead-found { background: var(--soft); }
+.x-chip.lead-preview { background: rgba(27, 58, 158, 0.1); color: var(--blue); }
+.x-chip.lead-contacted { background: #fff1de; color: #9a5b00; }
+.x-chip.lead-meeting { background: rgba(34, 160, 95, 0.12); color: #1a7f4b; }
+.x-chip.lead-won { background: var(--green); color: #fff; }
+.x-chip.lead-lost { background: var(--soft); color: var(--muted); }
+.x-chip.lead-do-not-contact { background: rgba(196, 49, 75, 0.1); color: var(--red); }
+.x-steps { margin: 0; padding-left: 20px; display: grid; gap: 8px; font-size: 14px; color: var(--ink-2); }
+.x-audit { display: grid; gap: 10px; }
+.x-audit-score { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.x-audit-list { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 14px; }
+.x-preview { display: grid; gap: 12px; }
+.x-preview-link { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; min-width: 0; }
+.x-preview-link code { font-size: 12.5px; background: var(--soft); padding: 6px 10px; border-radius: 8px; overflow-wrap: anywhere; min-width: 0; }
+.x-preview .x-row-actions { justify-content: flex-start; }
+.x-mail { border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; display: grid; gap: 10px; background: #fff; }
+.x-mail-subject { display: grid; gap: 2px; }
+.x-mail-body { margin: 0; white-space: pre-wrap; font: 14px/1.55 Inter, system-ui, sans-serif; color: var(--ink-2); overflow-wrap: anywhere; max-height: 360px; overflow: auto; }
+.x-mail .x-row-actions { justify-content: flex-start; flex-wrap: wrap; }
+.x-mail .x-row-actions .btn { text-decoration: none; }
+.x-result { display: grid; gap: 14px; }
+.x-result .x-inline label { flex: 0 1 220px; }
+.x-result .x-row-actions { justify-content: flex-start; flex-wrap: wrap; }
+.x-banner-good { color: #1a7f4b; background: rgba(34, 160, 95, 0.1); }
+.x-find td { vertical-align: top; }
+.x-find tr.is-low td { opacity: 0.6; }
+.x-find tr.is-off td { opacity: 0.45; }
+.x-problems { font-size: 13px; color: var(--ink-2); max-width: 320px; }
+.x-find-form .x-inline label { flex: 1 1 180px; }
+@media (max-width: 720px) {
+  .x-problems { max-width: none; }
+}
+.x-card .x-stats .x-stat { background: var(--soft); box-shadow: none; }
+@media (max-width: 720px) {
+  .x-find thead { display: none; }
+  .x-find, .x-find tbody, .x-find tr, .x-find td { display: block; width: 100%; }
+  .x-find tr { padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .x-find td { border: 0 !important; padding: 3px 0 !important; text-align: left !important; }
+  .x-find td.num { margin-top: 6px; }
+}

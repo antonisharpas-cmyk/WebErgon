@@ -17,6 +17,7 @@
   const day = (d) => new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
   const rel = (n) => (n === null || n === undefined ? '' : n < 0 ? Math.abs(n) + (Math.abs(n) === 1 ? ' day' : ' days') + ' ago' : n === 0 ? 'today' : n === 1 ? 'tomorrow' : 'in ' + n + ' days');
   const pill = (key, label) => h('span', { class: 'x-chip st-' + key, text: label });
+  const ago = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 2 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' days ago'; };
   const mailBtn = (m) => (m && m.to && C.mailto ? h('a', { class: 'btn btn-light x-mini', href: C.mailto(m), text: 'Write email' }) : null);
 
   // the period of the money cards: its own, remembered while the browser tab is open
@@ -71,6 +72,29 @@
     const checks = d.checks.map((c) => h('li', null,
       h('span', { class: 'x-grow' }, h('a', { href: c.href || '#clients/c/' + c.clientId, text: c.client }), h('small', { class: 'muted', text: ' · ' + c.text }))));
 
+    // leads: who opened their preview (call now), follow-ups due, meetings, previews about to go offline
+    const L = d.leads;
+    const ldate = (t) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+    const leadItems = L ? [
+      ...L.seen.map((x) => h('li', { class: 'is-due' },
+        h('span', { class: 'x-when' }, h('b', { text: 'Seen' }), h('small', { text: ago(x.seenAt) })),
+        h('span', { class: 'x-grow' }, h('a', { href: '#leads/l/' + x.id, text: x.name }), h('small', { class: 'muted', text: ' · opened the preview' + (x.views > 1 ? ' ' + x.views + ' times' : '') + ': call now' })),
+        x.phone ? h('a', { class: 'btn btn-light x-mini', href: 'tel:' + x.phone.replace(/[^0-9+]/g, ''), text: 'Call ' + x.phone }) : null)),
+      ...L.followUp.map((x) => h('li', { class: 'is-due' },
+        h('span', { class: 'x-when' }, h('b', { text: day(x.followupDue) }), h('small', { text: 'follow-up' })),
+        h('span', { class: 'x-grow' }, h('a', { href: '#leads/l/' + x.id, text: x.name }), h('small', { class: 'muted', text: ' · no answer yet: send the one follow-up' })),
+        h('a', { class: 'btn btn-light x-mini', href: '#leads/l/' + x.id, text: 'Write follow-up' }))),
+      ...L.meetings.map((x) => h('li', null,
+        h('span', { class: 'x-when' }, h('b', { text: day(x.meetingAt.slice(0, 10)) }), h('small', { text: 'meeting' })),
+        h('span', { class: 'x-grow' }, h('a', { href: '#leads/l/' + x.id, text: x.name })))),
+      ...L.noReply.map((x) => h('li', null,
+        h('span', { class: 'x-when' }, h('b', { text: 'No reply' }), h('small', { text: 'since ' + ldate(x.followupSentAt) })),
+        h('span', { class: 'x-grow' }, h('a', { href: '#leads/l/' + x.id, text: x.name }), h('small', { class: 'muted', text: ' · two weeks after the follow-up: close it, or call once' })))),
+      ...L.expiring.map((x) => h('li', null,
+        h('span', { class: 'x-when' }, h('b', { text: ldate(x.expiresAt) }), h('small', { text: 'goes offline' })),
+        h('span', { class: 'x-grow' }, h('a', { href: '#leads/l/' + x.id, text: x.name }), h('small', { class: 'muted', text: ' · preview link ends: keep it longer if they are still deciding' }))))
+    ] : [];
+
     const card = (title, items, empty, extra) => h('section', { class: 'card x-card' },
       h('div', { class: 'x-card-head' }, h('h3', { text: title }), extra || null),
       items.length ? h('ul', { class: 'x-list' }, items) : h('p', { class: 'muted', text: empty }));
@@ -103,6 +127,8 @@
       h('div', { class: 'x-two' },
         card('Maintenance renewals', maint, 'No maintenance year ends in the next ' + Math.max(60, d.remindDays) + ' days.'),
         card('Our renewals', ours, 'Nothing of ours renews soon.', h('a', { href: '#expenses', class: 'link', text: 'Expenses' }))),
+      L ? card('Leads', leadItems, L.open ? 'Nothing to do on leads right now.' : 'No open leads. Find businesses to start.',
+        h('a', { href: '#leads', class: 'link', text: L.month.contacted + ' of ' + L.month.limit + ' contacted this month' })) : null,
       card('To check', checks, 'Nothing to check.'),
       h('p', { class: 'muted x-note', text: 'No email goes to a client by itself. "Write email" opens your own mail program with a suggested text you can change. Record payments and renewals on the client’s page.' })
     ].filter(Boolean));
