@@ -32,7 +32,9 @@
   };
   const inDays = (t) => Math.ceil((t - Date.now()) / DAY);
   const link = (w) => (/^https?:/i.test(w) ? w : 'https://' + w);
-  const scoreChip = (a) => (a ? h('span', { class: 'x-score s' + (a.score >= 7 ? 'hi' : a.score >= 4 ? 'mid' : 'lo'), title: 'Higher = needs a new website more', text: a.score + '/10' }) : null);
+  const scoreChip = (a) => (!a ? null : a.score === null || a.score === undefined
+    ? h('span', { class: 'x-score smid', title: 'The site turns away automatic checks: open it and judge yourself', text: '?/10' })
+    : h('span', { class: 'x-score s' + (a.score >= 7 ? 'hi' : a.score >= 4 ? 'mid' : 'lo'), title: 'Higher = needs a new website more', text: a.score + '/10' }));
   const stageChip = (l) => h('span', { class: 'x-chip lead-' + l.stage + (l.lostReason ? ' lead-' + l.lostReason.replace(/ /g, '-') : ''), text: l.stageLabel });
   const SORT = { found: 3, preview: 2, contacted: 1, meeting: 0, won: 5, lost: 6 };
   const urgent = (l) => (l.flags.seenNew ? -3 : l.flags.followUpDue ? -2 : l.flags.meetingSoon ? -1 : 0);
@@ -75,7 +77,7 @@
         .filter((l) => (S.stages.length ? S.stages.includes(l.stage) : !['won', 'lost'].includes(l.stage)))
         .filter((l) => !S.sectors.length || S.sectors.includes(l.sector))
         .filter((l) => !q || [l.name, l.website, l.area, l.contact, l.email].some((v) => String(v || '').toLowerCase().includes(q)))
-        .sort((a, b) => urgent(a) - urgent(b) || SORT[a.stage] - SORT[b.stage] || (b.audit ? b.audit.score : 0) - (a.audit ? a.audit.score : 0));
+        .sort((a, b) => urgent(a) - urgent(b) || SORT[a.stage] - SORT[b.stage] || (b.audit && b.audit.score !== null ? b.audit.score : 4.5) - (a.audit && a.audit.score !== null ? a.audit.score : 4.5));
       grid.replaceChildren(...list.map((l) => h('a', { class: 'x-client x-lead', href: '#leads/l/' + l.id },
         h('div', { class: 'x-lead-top' }, h('b', { text: l.name }), scoreChip(l.audit)),
         h('small', { class: 'muted', text: [l.sectorLabel, l.area].filter(Boolean).join(' · ') }),
@@ -98,8 +100,8 @@
         h('h3', { text: 'How it works' }),
         h('ol', { class: 'x-steps' },
           h('li', { text: 'Find businesses: pick a sector and an area. Each website gets a score out of 10; the higher, the more they need us.' }),
-          h('li', { text: 'Add the good ones. For each, we make a homepage concept together and upload it here: it gets a private link for 30 days.' }),
-          h('li', { text: 'Write email opens your mail program with a personal message and the link. Send it, then press Mark as sent.' }),
+          h('li', { text: 'Add the good ones. If you like, we make a homepage concept for one together and upload it here: it gets a private link for 30 days. You can also just send a plain email.' }),
+          h('li', { text: 'Write email opens your mail program with a personal message: plain, or with the preview link. Send it, then press Mark as sent.' }),
           h('li', { text: 'When they open the link, the dashboard says "Seen": that is the moment to call. One follow-up after 6 days, no more.' }),
           h('li', { text: 'Meeting, Won (becomes a client), Not interested or Do not contact. Personal details are deleted when a lead closes.' }))));
     if (S.search) { search.focus(); search.setSelectionRange(search.value.length, search.value.length); }
@@ -143,11 +145,13 @@
           } catch (e) { add.disabled = false; toast(e.message); }
         } });
         const knownTxt = x.known ? (x.known.kind === 'client' ? 'Client' : x.known.kind === 'blocked' ? 'Do not contact' : 'In leads') : '';
-        return h('tr', { class: x.known ? 'is-off' : (x.audit && x.audit.score <= 2 ? 'is-low' : '') },
+        return h('tr', { class: x.known ? 'is-off' : (x.audit && x.audit.score !== null && x.audit.score <= 2 ? 'is-low' : '') },
           h('td', null, h('b', { text: x.name }), h('div', { class: 'muted', text: [x.type, x.address].filter(Boolean).join(' · ') })),
           h('td', null, x.website ? h('a', { href: link(x.website), target: '_blank', rel: 'noopener noreferrer', text: x.website.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '') }) : h('span', { class: 'muted', text: 'no website' })),
           h('td', null, x.audit ? scoreChip(x.audit) : null),
-          h('td', { class: 'x-problems' }, x.audit ? (x.audit.labels.length ? x.audit.labels.join(', ') : 'Looks fine') : ''),
+          h('td', { class: 'x-problems' }, !x.audit ? '' : x.audit.items && x.audit.items.length
+            ? h('ul', { class: 'x-found-mini' }, x.audit.items.map((i) => h('li', { title: i.why }, h('b', { text: i.label }), i.detail ? h('span', { text: ' ' + i.detail }) : null)))
+            : (x.audit.labels.length ? x.audit.labels.join(', ') : 'Looks fine')),
           h('td', { class: 'num' }, x.known ? (x.known.kind === 'lead' ? h('a', { class: 'link', href: '#leads/l/' + x.known.id, text: knownTxt }) : h('span', { class: 'muted', text: knownTxt })) : add));
       });
       results.replaceChildren(h('section', { class: 'card x-card' },
@@ -196,7 +200,18 @@
           try { await api('/leads/l/' + l.id + '/recheck', { method: 'POST' }); toast('Checked'); reload(); } catch (err) { toast(err.message); e.currentTarget.disabled = false; }
         } })),
       a ? h('div', { class: 'x-audit' }, h('div', { class: 'x-audit-score' }, scoreChip(a), h('small', { class: 'muted', text: 'checked ' + day(a.checkedAt) + (a.ms ? ', loaded in ' + (a.ms / 1000).toFixed(1) + ' s' : '') })),
-        a.labels.length ? h('ul', { class: 'x-audit-list' }, a.labels.map((t) => h('li', { text: t }))) : h('p', { class: 'muted', text: 'No obvious problems: the website looks fine. Probably not a good lead.' }),
+        a.sectorWhy && a.items && a.items.some((i) => i.key !== 'unchecked') ? h('div', { class: 'x-why' }, h('h4', { text: 'Why ' + l.name + ' might want a new website' }),
+          h('ul', null, [
+            (a.items || []).some((i) => i.points > 0 && i.points < 9)
+              ? h('li', { text: 'What a visitor notices first: ' + a.items.filter((i) => i.points > 0 && i.points < 9).slice(0, 3).map((i) => i.label.toLowerCase().replace(/ \(https\), or a certificate warning/, '')).join(', ') + '.' })
+              : (a.items || []).some((i) => i.points >= 9) ? h('li', { text: a.items.find((i) => i.points >= 9).why }) : null,
+            ...a.sectorWhy.map((t) => h('li', { text: t }))].filter(Boolean))) : null,
+        (a.items && a.items.length) ? h('ol', { class: 'x-found' }, a.items.map((i) => h('li', null,
+          h('div', { class: 'x-found-head' }, h('b', { text: i.label }), i.points > 0 && i.points < 9 ? h('span', { class: 'x-chip', title: 'Points added to the score', text: '+' + i.points }) : null),
+          i.detail ? h('p', { class: 'x-found-seen', text: i.detail }) : null,
+          h('p', { class: 'x-found-why' }, h('span', { text: 'Why it matters: ' }), i.why))))
+          : h('p', { class: 'muted', text: 'No obvious problems: the website looks fine. Probably not a good lead, unless you see something yourself.' }),
+
         a.note ? h('p', { class: 'muted x-note', text: a.note }) : null) : h('p', { class: 'muted', text: 'Not checked yet.' }));
 
     /* the preview */
@@ -232,30 +247,47 @@
       if (l.lang === k) return;
       try { await api('/leads/l/' + l.id, { method: 'PUT', body: { lang: k } }); reload(); } catch (e) { toast(e.message); }
     } })));
-    const sent = async (kind) => {
+    const sent = async (kind, withWhat) => {
       try {
-        const r = await api('/leads/l/' + l.id + '/sent', { method: 'POST', body: { kind } });
+        const r = await api('/leads/l/' + l.id + '/sent', { method: 'POST', body: { kind, with: withWhat } });
         toast(kind === 'followup' ? 'Follow-up marked as sent' : 'Marked as sent. Follow-up on ' + day(r.lead.followupDue));
         if (r.warning) setTimeout(() => toast(r.warning), 2500);
         reload();
       } catch (e) { toast(e.message); }
     };
-    const mailBox = (m, kind) => h('div', { class: 'x-mail' },
-      h('div', { class: 'x-mail-subject' }, h('small', { class: 'muted', text: 'Subject' }), h('b', { text: m.subject })),
-      h('pre', { class: 'x-mail-body', text: m.body }),
-      h('div', { class: 'x-row-actions' },
-        l.email ? h('a', { class: 'btn btn-dark', href: C.mailto(m), text: kind === 'followup' ? 'Write follow-up' : 'Write email' }) : h('span', { class: 'x-warn', text: 'Add their email address first' }),
-        h('button', { type: 'button', class: 'btn btn-light', text: 'Copy text', onclick: () => navigator.clipboard.writeText(m.subject + '\n\n' + m.body).then(() => toast('Copied'), () => toast('Could not copy')) }),
-        h('button', { type: 'button', class: 'btn btn-light', text: 'Mark as sent', onclick: () => sent(kind) })));
     let emailCard = null;
     if (!closed && !blocked) {
-      const status = l.followupSentAt ? 'First email ' + day(l.contactedAt) + ', follow-up ' + day(l.followupSentAt) + '. No more emails: wait for their answer, or close the lead.'
-        : l.contactedAt ? 'First email sent ' + day(l.contactedAt) + '. Follow-up ' + (l.flags.followUpDue ? 'due now' : 'on ' + day(l.followupDue)) + ', only if they have not answered.'
-          : pv ? 'Ready: the email includes the preview link.' : 'Tip: upload the preview first, so the email can include its link.';
+      const kind = !l.contactedAt ? 'first' : !l.followupSentAt ? 'followup' : null;
+      // two kinds: a plain introduction, or with the preview link; the follow-up starts like the first email went
+      let pick = kind === 'followup' ? (l.firstKind === 'preview' && pv ? 'preview' : 'plain') : (pv ? 'preview' : 'plain');
+      const box = h('div');
+      const kindSel = h('div', { class: 'seg', role: 'group', 'aria-label': 'Kind of email' });
+      const drawKinds = () => kindSel.replaceChildren(...[['plain', 'Plain email'], ['preview', 'With preview']].map(([k, label]) => h('button', {
+        type: 'button', class: pick === k ? 'is-on' : null, text: label, onclick: () => { pick = k; drawKinds(); drawBox(); } })));
+      const drawBox = () => {
+        const m = mail[kind === 'first' ? 'first' : 'followup'][pick];
+        if (!m) {
+          box.replaceChildren(h('div', { class: 'x-mail x-mail-empty' },
+            h('p', { class: 'muted', text: 'This email needs the preview: upload the homepage concept above (Upload preview), and its private link goes in here. Or send the plain email.' })));
+          return;
+        }
+        box.replaceChildren(h('div', { class: 'x-mail' },
+          h('div', { class: 'x-mail-subject' }, h('small', { class: 'muted', text: 'Subject' }), h('b', { text: m.subject })),
+          h('pre', { class: 'x-mail-body', text: m.body }),
+          h('div', { class: 'x-row-actions' },
+            l.email ? h('a', { class: 'btn btn-dark', href: C.mailto(m), text: kind === 'followup' ? 'Write follow-up' : 'Write email' }) : h('span', { class: 'x-warn', text: 'Add their email address first (Edit)' }),
+            h('button', { type: 'button', class: 'btn btn-light', text: 'Copy text', onclick: () => navigator.clipboard.writeText(m.subject + '\n\n' + m.body).then(() => toast('Copied'), () => toast('Could not copy')) }),
+            h('button', { type: 'button', class: 'btn btn-light', text: 'Mark as sent', onclick: () => sent(kind, pick) }))));
+      };
+      const sentHow = (k) => (k === 'preview' ? ' (with preview)' : k === 'plain' ? ' (plain)' : '');
+      const status = l.followupSentAt ? 'First email ' + day(l.contactedAt) + sentHow(l.firstKind) + ', follow-up ' + day(l.followupSentAt) + '. No more emails: wait for their answer, or close the lead.'
+        : l.contactedAt ? 'First email sent ' + day(l.contactedAt) + sentHow(l.firstKind) + '. Follow-up ' + (l.flags.followUpDue ? 'due now' : 'on ' + day(l.followupDue)) + ', only if they have not answered.'
+          : 'Plain email: a short introduction and an offer to meet. With preview: the same, plus the private link to the concept we made for them.';
+      if (kind) { drawKinds(); drawBox(); }
       emailCard = h('section', { class: 'card x-card' },
-        h('div', { class: 'x-card-head' }, h('h3', { text: 'Email' }), langSel),
+        h('div', { class: 'x-card-head' }, h('h3', { text: kind === 'followup' ? 'Follow-up email' : 'Email' }), h('div', { class: 'x-actions x-mail-opts' }, kind ? kindSel : null, langSel)),
         h('p', { class: 'muted x-note', text: status }),
-        !l.contactedAt ? mailBox(mail.first, 'first') : !l.followupSentAt ? mailBox(mail.followup, 'followup') : null,
+        kind ? box : null,
         h('p', { class: 'muted x-note', text: 'Write email opens your own mail program with this text; change it as you like before sending. Nothing is sent from here.' }));
     }
 
@@ -285,7 +317,7 @@
           blocked ? null : h('div', { class: 'x-actions' }, h('button', { type: 'button', class: 'btn btn-light', text: 'Edit', onclick: () => leadDialog(l) }))),
         facts,
         l.flags.seenNew ? h('p', { class: 'x-banner x-banner-good', text: 'They opened the preview ' + ago(l.preview.lastSeenAt) + '. Good moment to call' + (l.phone ? ': ' + l.phone : '') + '.' }) : null),
-      h('div', { class: 'x-two' }, auditCard, previewCard),
+      auditCard, previewCard,
       emailCard,
       resultCard);
   }
