@@ -113,6 +113,9 @@
     const area = h('input', { maxlength: '60', value: F.area, list: 'leadAreas' });
     const results = h('div');
     const btn = h('button', { type: 'submit', class: 'btn btn-dark', text: 'Search' });
+    const usageLine = h('p', { class: 'muted x-note' });
+    const showUsage = (u) => { usageLine.textContent = 'Google lists up to 20 businesses per search; "More results" is another search. Searches used: ' + u.day + ' of ' + u.dayLimit + ' today, ' + u.month + ' of ' + u.monthLimit + ' this month (Google gives 1,000 a month free, so this never costs anything).'; };
+    if (d.usage) showUsage(d.usage);
     async function run(pageToken) {
       F.sector = sector.value; F.query = query.value.trim(); F.area = area.value.trim() || 'Larnaca';
       if (F.sector === 'other' && !F.query) { toast('Type what kind of business to look for'); query.focus(); return; }
@@ -122,6 +125,7 @@
         const r = await api('/leads/search', { method: 'POST', body: { sector: F.sector, query: F.query, area: F.area, pageToken } });
         if (pageToken && F.result) { r.results = F.result.results.concat(r.results); }
         F.result = r;
+        if (r.usage) { d.usage = r.usage; showUsage(r.usage); }
         drawResults();
       } catch (e) { results.replaceChildren(h('p', { class: 'x-warn', text: e.message })); }
       btn.disabled = false; btn.textContent = 'Search';
@@ -159,7 +163,7 @@
       h('form', { class: 'card x-card x-find-form', onsubmit: (e) => { e.preventDefault(); run(); } },
         h('div', { class: 'x-inline' }, h('label', null, 'Sector', sector), h('label', null, 'Search words', query), h('label', null, 'Area', area), btn),
         h('datalist', { id: 'leadAreas' }, d.areas.map((a) => h('option', { value: a }))),
-        h('p', { class: 'muted x-note', text: 'Google lists up to 20 businesses at a time; "More results" gets the next 20. Each search is one request on your Google Places key.' })),
+        usageLine),
       results);
     drawResults();
   }

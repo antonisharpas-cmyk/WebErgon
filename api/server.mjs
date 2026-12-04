@@ -76,7 +76,7 @@ const clients = setupClients({ db, store, send, readJson, clean, id, now, vaultS
 expenses.setExtraCosts((month) => clients.ourDomainCosts(month));      // domains we pay for clients are costs too
 /* businesses we could build for, from finding them to winning them (owners only): see leads.mjs */
 const PREVIEW_BASE = (env.PREVIEW_URL || (IS_DEV ? PUBLIC_URL : 'https://ergonsite.com')).replace(/\/$/, '');
-const leads = setupLeads({ db, store, send, readJson, clean, id, now, dataDir: DATA_DIR, siteUrl: PREVIEW_BASE, placesKey: env.GOOGLE_PLACES_KEY || '', allowLocal: IS_DEV && env.LEADS_ALLOW_LOCAL === '1', clients });
+const leads = setupLeads({ db, store, send, readJson, clean, id, now, dataDir: DATA_DIR, siteUrl: PREVIEW_BASE, placesKey: env.GOOGLE_PLACES_KEY || '', placesPerMonth: Number(env.PLACES_MONTHLY_LIMIT || 900), placesPerDay: Number(env.PLACES_DAILY_LIMIT || 30), allowLocal: IS_DEV && env.LEADS_ALLOW_LOCAL === '1', clients });
 /* the dashboard, and money in against costs for any period (owners only): see reports.mjs */
 const reports = setupReports({ send, expenses, clients, leads, inbox: () => ({
   chatsUnread: db.conversations.filter((c) => c.messages.some((m) => m.from === 'visitor' && m.at > (c.staffReadAt || 0))).length,

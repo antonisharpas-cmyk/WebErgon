@@ -197,7 +197,7 @@ export function makeChecker({ allowLocal = false, fetchImpl = (...a) => fetch(..
 }
 
 /* ===================================================================== */
-export function setupLeads({ db, store, send, readJson, clean, id, now, dataDir, siteUrl, placesKey, allowLocal, clients }) {
+export function setupLeads({ db, store, send, readJson, clean, id, now, dataDir, siteUrl, placesKey, allowLocal, clients, placesPerMonth = 900, placesPerDay = 30 }) {
   const check = makeChecker({ allowLocal });
   const PREV_DIR = path.join(dataDir, 'previews');
   fs.mkdirSync(PREV_DIR, { recursive: true });
@@ -320,8 +320,23 @@ export function setupLeads({ db, store, send, readJson, clean, id, now, dataDir,
   }
 
   /* ---------- Google Places ---------- */
+  /* our own cap on Google searches, under Google's free monthly amount (1,000 for this kind of
+     search), so the card on the Google account is never charged */
+  function usage() {
+    const x = ensure();
+    const u = x.usage || (x.usage = {});
+    const today = todayStr();
+    if (u.month !== today.slice(0, 7)) { u.month = today.slice(0, 7); u.monthCount = 0; }
+    if (u.day !== today) { u.day = today; u.dayCount = 0; }
+    return u;
+  }
+  const usageOut = () => { const u = usage(); return { month: u.monthCount, monthLimit: placesPerMonth, day: u.dayCount, dayLimit: placesPerDay }; };
   async function places(textQuery, pageToken) {
     if (!placesKey) throw httpError(400, 'Add GOOGLE_PLACES_KEY on Render to search Google. You can still add a business by hand.');
+    const u = usage();
+    if (u.monthCount >= placesPerMonth) throw httpError(429, `That is ${placesPerMonth} Google searches this month, the safe limit inside Google's free amount. Searching opens again on the 1st; until then add businesses by hand.`);
+    if (u.dayCount >= placesPerDay) throw httpError(429, `That is ${placesPerDay} Google searches today. Searching opens again tomorrow; until then add businesses by hand.`);
+    u.monthCount++; u.dayCount++; store.save();
     const res = await fetch('https://places.googleapis.com/v1/places:searchText', {
       method: 'POST',
       signal: AbortSignal.timeout(15000),
@@ -405,7 +420,7 @@ export function setupLeads({ db, store, send, readJson, clean, id, now, dataDir,
       const list = [...x.list].sort((a, b) => b.createdAt - a.createdAt).map((l) => out(l, user));
       return send(res, 200, {
         leads: list, settings: x.settings, sectors: Object.fromEntries(Object.entries(SECTORS).map(([k, s]) => [k, s.label])), areas: AREAS,
-        searchReady: !!placesKey, month: { contacted: contactedThisMonth(), limit: x.settings.monthlyLimit }
+        searchReady: !!placesKey, usage: usageOut(), month: { contacted: contactedThisMonth(), limit: x.settings.monthlyLimit }
       });
     }
 
@@ -437,7 +452,7 @@ export function setupLeads({ db, store, send, readJson, clean, id, now, dataDir,
         };
       });
       results.sort((a, b) => (!!a.known - !!b.known) || ((b.audit ? b.audit.score : -1) - (a.audit ? a.audit.score : -1)));
-      return send(res, 200, { query: `${what} in ${area}`, sector, area, results, nextPageToken: data.nextPageToken || '' });
+      return send(res, 200, { query: `${what} in ${area}`, sector, area, results, nextPageToken: data.nextPageToken || '', usage: usageOut() });
     }
 
     if (p === '/leads/check' && req.method === 'POST') {
