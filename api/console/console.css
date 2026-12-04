@@ -478,3 +478,18 @@ a.btn { text-decoration: none; display: inline-block; }
 .x-found-mini b { font-weight: 600; }
 .x-found-mini span { color: var(--muted); }
 .x-problems { max-width: 420px !important; }
+/* lead labels: priority and contacted */
+.x-chip.prio-high { background: rgba(196, 49, 75, 0.12); color: var(--red); }
+.x-chip.prio-medium { background: #fff1de; color: #9a5b00; }
+.x-chip.prio-low { background: var(--soft); color: var(--muted); }
+.x-chip.contact-yes { background: rgba(34, 160, 95, 0.12); color: #1a7f4b; }
+.x-chip.contact-no { background: #fff; color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--line); }
+.x-labels { display: grid; gap: 10px; border-top: 1px solid var(--line); padding-top: 14px; }
+.x-label-line { display: grid; grid-template-columns: 120px 1fr; align-items: center; gap: 8px 14px; font-size: 14px; }
+.x-label-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.x-label-row select, .x-label-row input { padding: 7px 10px; font-size: 13px; width: auto; }
+.seg button.prio-on-high { color: var(--red); }
+.seg button.prio-on-medium { color: #9a5b00; }
+@media (max-width: 720px) { .x-label-line { grid-template-columns: 1fr; } }
+.x-label-row .w-cal { width: auto; min-width: 150px; flex: 0 0 auto; padding-top: 7px; padding-bottom: 7px; font-size: 13px; }
+.x-label-row select { flex: 0 0 auto; max-width: 230px; }

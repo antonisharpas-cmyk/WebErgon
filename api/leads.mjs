@@ -48,6 +48,8 @@ const FOLLOW_UP_DAYS = 6;
 const NO_REPLY_DAYS = 30;             // after the follow-up
 const STAGES = ['found', 'preview', 'contacted', 'meeting', 'won', 'lost'];
 const STAGE_LABEL = { found: 'Found', preview: 'Preview ready', contacted: 'Contacted', meeting: 'Meeting', won: 'Won', lost: 'Closed' };
+const PRIORITIES = ['high', 'medium', 'low'];
+const HOW = ['email', 'phone', 'in person', 'message', 'other'];
 const LOST = { 'not interested': 'Not interested', 'no reply': 'No reply', 'do not contact': 'Do not contact' };
 const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]+\.[A-Za-z]{2,}$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -424,6 +426,7 @@ export function setupLeads({ db, store, send, readJson, clean, id, now, dataDir,
       lostReason: l.lostReason || '', audit: explain(l.audit, l.sector),
       preview: l.preview ? { url: previewUrl(l), createdAt: l.preview.createdAt, expiresAt: l.preview.expiresAt, removed: !!l.preview.removed,
         seenAt: l.preview.seenAt || null, lastSeenAt: l.preview.lastSeenAt || null, views: l.preview.views || 0 } : null,
+      priority: l.priority || '', contactedHow: l.contactedHow || '',
       contactedAt: l.contactedAt || null, firstKind: l.firstKind || '', followupDue: l.followupDue || null, followupSentAt: l.followupSentAt || null,
       meetingAt: l.meetingAt || '', wonAt: l.wonAt || null, clientId: l.clientId || null, closedAt: l.closedAt || null,
       createdAt: l.createdAt, by: l.by || '', flags: flags(l)
@@ -533,6 +536,7 @@ export function setupLeads({ db, store, send, readJson, clean, id, now, dataDir,
     }
     if (b.sector !== undefined) l.sector = SECTORS[b.sector] ? b.sector : 'other';
     if (b.lang !== undefined) l.lang = b.lang === 'el' ? 'el' : 'en';
+    if (b.priority !== undefined) l.priority = PRIORITIES.includes(b.priority) ? b.priority : '';
     l.sector ||= 'other';
     l.lang ||= ensure().settings.lang;
     if (!l.name) throw httpError(400, 'The business needs a name.');
@@ -675,10 +679,33 @@ export function setupLeads({ db, store, send, readJson, clean, id, now, dataDir,
           if (contactedThisMonth() >= x.settings.monthlyLimit) warning = `That makes ${contactedThisMonth() + 1} businesses contacted this month, over your limit of ${x.settings.monthlyLimit}.`;
           l.contactedAt = now();
           l.firstKind = b.with === 'preview' ? 'preview' : 'plain';
+          l.contactedHow = 'email';
           const d = new Date(Date.parse(todayStr() + 'T00:00:00Z') + FOLLOW_UP_DAYS * DAY);
           l.followupDue = d.toISOString().slice(0, 10);
           if (['found', 'preview'].includes(l.stage)) l.stage = 'contacted';
         }
+        store.save();
+        return send(res, 200, { lead: out(l, user, true), warning });
+      }
+      // contacted by phone, in person… (or undo): you set it yourself
+      if (act === '/contacted' && req.method === 'POST') {
+        const b = await body();
+        if (['won', 'lost'].includes(l.stage)) return send(res, 400, { message: 'This lead is closed.' });
+        if (b.undo) {
+          l.contactedAt = null; l.contactedHow = ''; l.followupDue = null; l.followupSentAt = null; l.firstKind = ''; l.followupKind = '';
+          if (l.stage === 'contacted') l.stage = l.preview && !l.preview.removed ? 'preview' : 'found';
+          store.save();
+          return send(res, 200, { lead: out(l, user, true) });
+        }
+        const how = HOW.includes(b.how) ? b.how : 'other';
+        const date = DATE_RE.test(String(b.date || '')) ? String(b.date) : todayStr();
+        if (date > todayStr()) return send(res, 400, { message: 'That date is in the future.' });
+        let warning = '';
+        if (!l.contactedAt && contactedThisMonth() >= x.settings.monthlyLimit && date.slice(0, 7) === thisMonth()) warning = `That makes ${contactedThisMonth() + 1} businesses contacted this month, over your limit of ${x.settings.monthlyLimit}.`;
+        l.contactedAt = Date.parse(date + 'T10:00:00Z');
+        l.contactedHow = how;
+        if (!l.followupSentAt) l.followupDue = new Date(Date.parse(date + 'T00:00:00Z') + FOLLOW_UP_DAYS * DAY).toISOString().slice(0, 10);
+        if (['found', 'preview'].includes(l.stage)) l.stage = 'contacted';
         store.save();
         return send(res, 200, { lead: out(l, user, true), warning });
       }
